@@ -1,88 +1,86 @@
-# Monsoon Dash
+# Rope & Rambutan
 
-**Working title · Game design and first playable plan · v0.1**
+**Working title · Game design, first playable and commercial plan · v0.2**
 
-A short, replayable action-adventure set in a colourful Malaysian riverside town. Run through the market, pull stranded creatures out of the current and reach high ground before the town floods. Built purely for fun: no lessons, quizzes or idle progression.
+Run uphill through a hand-drawn Malaysian pasar malam and catch the runaway rambutans. You have one rope. Use it to pull the right part of a stall before the camera carries you past. The trick is often to change where the fruit goes rather than to chase it.
 
-**The hook:** The flood changes which routes work. The alley that was a shortcut a minute ago might be underwater on the way back. The player wins by noticing what changed and choosing another route, not just by moving faster.
+This is a standalone entertainment game. There is no flood, educational content or idle progression. The previous [Monsoon Dash concept](https://github.com/tanjbmath/game/blob/aa1154ec45949b0ff6a187aff741f02c37988364/README.md) is superseded and remains in Git history.
 
-## 1. What is decided, and what we are testing
+## 1. Core play
 
-- **Chosen art direction:** Soft, hand-drawn 2D cartoon art, using the approved dock-rescue mockup as the visual target. Peach and mint shophouses, a yellow raincoat, and white foam against teal water. Original characters, artwork and UI.
-- **Recommended first build:** A portrait, phone-first, solo browser game. One compact map, two routes, one rescue tool and a run of around four to five minutes. Everything below, including timings and difficulty, is a prototype starting point rather than a promise.
-- **Audience hypothesis:** Start with ages 10–14 in mind. Easy enough to understand without a tutorial wall, with enough route choice and movement skill to reward a second run. Validate with adults first; involve minors only with appropriate consent.
+- **Move freely while the camera climbs uphill at a steady pace.** The scrolling screen is the timer; there is no countdown over the gameplay. The player can walk around the visible lane and cross between stalls rather than being locked to a lane. The route ends at the top of the market.
+- **Spot the opportunity before reaching it.** Show the rambutan and an environmental clue at the top of the screen before the player can act. A ring can be tucked under an awning or behind a sign, but a player looking closely should be able to notice the clue.
+- **Approach to reveal the target.** Only an eligible hook within reach and in the direction the player is facing glows. If two qualify, highlight the one closest to the facing direction, breaking ties by distance. The rope button also lights up. Use a ring outline or pulse as well as colour. The highlight means “you can grab this,” not “this solves the puzzle.”
+- **Press Rope to commit.** If a hook is highlighted, latch onto that exact hook and play the associated pull. If none is highlighted, flick the rope harmlessly in front, with a little variation in its swing. It never latches on that press and costs no health, currency or inventory. The scroll continues.
+- **Miss a catch, not the run.** Once a stall slips below the active area it counts as missed. If the rope was already latched before the cutoff, give its action a short, consistent grace period to finish and count. Resolve each catch only once. If the player lingers at the lower edge, gently nudge them forward without restarting the route.
+- **Finish, learn, retry.** Show the total caught and which stalls were missed. Provide one-tap retry and free no-scroll practice for missed stalls. Even a zero-catch run can finish. Keep practice results separate from the scrolling best score.
 
-## 2. What the player does
+### Controls and camera
 
-| Action | Phone | Desktop | What the player sees |
-| --- | --- | --- | --- |
-| Move | Left-thumb stick | WASD or arrows | The hero faces the direction of travel; boots splash in shallow water. |
-| Jump | Right-thumb jump button | Space | A short fixed-distance jump follows the input direction, or the last facing direction. A clear shadow marks the landing. |
-| Rescue | Right-thumb rope button | E | The nearest eligible creature highlights when in range. Tap to throw; the hero braces and reels it in automatically. |
-| Pause | Pause button | Escape | The timer, flood and hazards all stop. Resume or restart. |
-
-A rescue takes about one second. No manual aiming or button mashing. While reeling, the hero stays put; movement cancels the throw without losing the creature. Out of range? The rope icon gives a short nudge without consuming a charge. One successful rescue adds one paw to the counter. The saved creature rides in the rescue backpack.
-
-Dry ground is fastest. Shallow water is passable but slows the hero. Strong current is explicitly marked: wading into it too far sweeps the hero back to the last marked safe landing and costs a heart. Missing a rooftop jump gives the same clear recovery. Start with three hearts and use a short protected recovery so one mistake cannot drain all three. Ordinary shallow water never costs a heart.
-
-## 3. The first map: Riverside Market
-
-Use one connected map with a **low market lane** and a **higher boardwalk** that meet at the water tower. Keep both routes visible at the first fork. The lower route is quicker while dry; the upper route is safer after the water rises, but requires a short, generous jump.
-
-| Landmark | Role in the run |
-| --- | --- |
-| Covered market entrance | Safe spawn. The first creature is visible from here. A nudge points toward the rope button only when the player is close enough. |
-| Fruit stall and low alley | First easy rescue; the cart becomes an unmistakable marker for the low route. The alley is the first connection to flood. |
-| Stilt-house dock | Main rescue set piece. Stand on a safe dock and throw a rope to a creature drifting past in a fruit crate. The crate repeats a short drift path until rescued. |
-| High boardwalk and rooftops | Reliable late-run route. Learn one jump over a short gap; an orange flag and a clear shadow show where to land. The third creature is on a side awning that you can skip. |
-| Water tower rooftop | Finish marker, visible from the upper route. An orange flag is readable without depending on a flashing effect. |
-
-**Map fairness:** Every low section has a visible way up before its route closes. Marked safe landings stay above the final water line. The early creatures may drift to a reachable bank or dock as conditions change; required progress must never depend on a creature trapped behind a closed route. Prove every flood stage has a path to the exit. Test this with a poorly timed entry into each closure, not just with the intended route.
-
-## 4. Flood, pacing and outcome
-
-Start with a **4:30** countdown, tuned after testing. The water rises gradually, with three authored stages. A route's actual passability changes when the water visibly crosses that route's marked edge, never earlier. The first warning is a rising wet edge plus a small current cue; no warning should depend on colour or sound alone.
-
-| Time remaining | What changes |
-| --- | --- |
-| **4:30 to 3:15** | Market and dock routes are open. Small puddles teach movement without damage. Learn the rope before a risky decision. |
-| **3:15 to 1:30** | Water reaches the low alley's warning line and then cuts that connection. The dock remains reachable from the high route. |
-| **1:30 to 0:00** | The boardwalk and rooftops become the main route. The optional awning offers a short detour. The last jump and the exit remain reachable. |
-
-A full clear is **three rescues plus the exit**. Reaching the exit with one or two is a successful escape with a partial rescue result. Leaving with none is an escape but no rescue credit. Running out of time or hearts ends the run. Show creatures rescued and time left, then give a single prominent **Retry** button. No currencies, upgrade tree or penalty for attempting another run.
-
-Keep the map and flood timing fixed while tuning. Once the route choice works, try one alternate crate path as a replay experiment rather than adding random conditions straight away.
-
-## 5. Art, animation and sound
-
-- **Camera:** Slight overhead 2D view with enough space ahead to read a fork or landing. Use smooth follow with a small lead in the direction of movement. Pull back for gameplay compared with the close-up mockup; the game should not feel like a sequence of illustrations.
-- **Shapes and colour:** Rounded flat shapes, hand-drawn edges and very little texture. Warm wood is walkable; deep teal with broad directional white strokes is strong current. Pale ripples mark shallows. Do not rely on hue alone. Keep the yellow hero and simple creature faces readable at actual phone size.
-- **Town identity:** Striped awnings, shuttered shophouses, stilt homes, banana leaves and fruit crates. Use small warm patches under sheltered eaves. Avoid dense decoration above footpaths or the landing position.
-- **First asset list:** Hero idle/run/jump/rope/recover poses; one creature design with bob, rescue and happy bounce; one crate, a small shophouse/stilt-house kit, docks, stairs, rooftops, flag, foam strokes, puddle splashes and the touch HUD. Recolour or reuse before creating more unique art. Keep layers separate for terrain, water, props and characters.
-- **Sound:** Quiet rain, splashing boots, a rope twang, a happy rescue plop and a short high-ground cue. Provide a mute toggle and a reduced-effects option; rain and foam motion cannot be the only way to read danger. No forced sound or vibration.
-
-## 6. Build order and boundaries
-
-| Step | Deliverable | Exit check |
+| Action | Phone | Desktop |
 | --- | --- | --- |
-| **M0: Greybox** | A local browser build with movement, jump, collision, camera, two routes and one safe landing. Use shapes instead of art. | Playable with touch and keyboard; wide enough to see the next jump on a narrow phone. |
-| **M1: Complete run** | Three rescues, the flood stages, hearts, recovery, exit, results and quick restart. | Finish from both initial routes. Fail, retry and pause correctly. No flood timing or collider change can strand the player. |
-| **M2: Art slice** | Finish the market-to-dock section and the final rooftop jump in the chosen style. Add basic animation and sound cues. | At phone size a new tester can distinguish the current, rescue target and landing without being told. |
-| **M3: Playtest build** | Finish the rest of the one-map loop to the same standard, tune timings and find real-phone issues. | A short run is fun enough to replay without extra rewards. Decide whether to expand only after this check. |
+| Walk and face | Thumb stick | WASD or arrows |
+| Throw and pull | Rope button | Space or E |
+| Pause | Pause button | Escape |
 
-**Implementation baseline:** Use a lightweight TypeScript/Canvas browser prototype first. Keep collision and zone rules independent of rendering. Store the map, rescue spawns and flood thresholds as data. Use one simulation clock for the countdown and flood; freeze it on pause and when the app goes into the background. Test keyboard and simultaneous touch, mobile browser safe areas, resizing and resuming a paused run. Keep assets local to the project; no backend is needed. Settings and a personal best can be saved locally if useful. No login, ads, chat, purchases, or player-data collection in this build.
+Use a portrait, slightly overhead camera with enough look-ahead to see the next stall. Pause freezes scroll, rope actions and fruit movement together. The first build needs one rope action, not separate buttons for aiming, swinging and reeling. Try traversal swings only after prop-pulling proves fun.
 
-**Do not build yet:** Open world, co-op, online leaderboards, multiple towns, elaborate water physics, character upgrades or account systems. Private co-op is a possible later experiment only if the solo rescue loop works.
+## 2. First playable: three stalls
 
-## 7. How we decide whether to continue
+| Stall | Clue and rope action | Catch |
+| --- | --- | --- |
+| **Fruit stall** | A rambutan bounces on a striped awning. The visible corner ring lights up as the player approaches. Pull it to lower the front edge. | The canvas becomes a slide and rolls the rambutan into the basket. Teach this with the scene and a small rope cue, not a text tutorial. |
+| **Satay stall** | A rambutan is stuck on the far side of a gap. A small ring peeks out from a tilted sign. Pull the sign flat. | The sign becomes a bridge and the fruit bounces across it. |
+| **Lantern stall** | A rambutan peeks out from a sheltered perch. A bell cord leads to a hook partly hidden by a decoration. Tug the cord. | The bell rings and the fruit hops down into the catching area. |
 
-Start with **8–12 informal playtests**, not a market survey. Let people try before explaining the route or controls. Tally observations without recording names. Suggested internal targets:
+A stall has three readable moments: **spot**, **try**, **move on**. Compare two comfortable scroll speeds on phones. Give the first stall a generous attempt window and space the others so two mandatory actions do not compete on the same screen. Use authored prop states and predictable fruit paths first; do not spend the prototype on a general rope or cloth simulation.
 
-- At least **75%** complete a first rescue within 60 seconds without being told which button to use.
-- At least **70%** reach the exit within two runs without coaching.
-- At least **half** choose to play again when a retry is offered without prompting.
-- No reproducible softlocks, misleading route closures or repeated damage on recovery.
+**Prototype scope:** One market lane, three catches, a finish, a result screen, a one-tap restart and basic no-scroll practice. No accounts, store, ads, leaderboard, backend, subscriptions or real-money purchases in the prototype.
 
-After each run, ask: **“When the water rose, what did you do differently?”** If most people say they just hurried, make the route change clearer or give them a more meaningful alternative before adding content. If the rope or first jump causes confusion, fix those controls before changing the timer.
+## 3. Visual and audio direction
 
-**Next build task:** Greybox the market entrance, the low alley, the dock and the high route. Make one creature rescue and one route closure feel good before drawing the whole town.
+- Hand-drawn, flat 2D cartoon art with original assets: pastel shophouses, striped awnings, rounded lanterns, terraced steps and warm pools of light. Keep background crowds and props quiet enough to see the hook and catch zone at phone size.
+- Keep the mustard-yellow hood, coral backpack and teal boots. Rambutans are small living red fruit with soft, green-tipped tendrils, readable faces and a distinctive bounce. Show them clinging to canvas and rolling when the rope changes the slope.
+- Use a short rope twang, fabric rustle, bell and satisfying basket plop. Sound reinforces an action but never supplies the only clue. Offer separate mute and reduced effects settings.
+- Show the awning turning into a slide within the first five seconds of the trailer. A shot of the night market alone could be mistaken for a cooking or fruit-matching game.
+
+## 4. Competitive review
+
+The December 2026 public-listing scan found overlaps in individual mechanics, setting and branding, but no published description matching the whole loop: near-range rope targeting, manipulable market props, runaway rambutans and a continuing upward scroll. This was not a full playtest of every comparable game or an exhaustive search of regional, delisted or unannounced titles.
+
+| Comparison | Overlap | Distinction to preserve |
+| --- | --- | --- |
+| [Rambutan Pop](https://play.google.com/store/apps/details?id=com.newplay.rambutanpop) and [Pasar Malam Rush](https://opengame.io/@apihpih/pasar-malam-rush) | Rambutan and night-market branding; Malaysian food-stall setting | Those games focus on cooking, matching or stall service. Put the rope action first in the icon, screenshots and description. |
+| [Cut the Rope GOLD](https://apps.apple.com/my/app/cut-the-rope-gold/id1024505111) and [Entangled](https://store.steampowered.com/app/880720/Entangled/) | Rope puzzles, moving objects and redirecting targets | Use a near-range pull to change actual market props during a scrolling run. |
+| [Yoshi Touch & Go](https://www.nintendo.com/en-gb/Games/Nintendo-DS/Yoshi-Touch-Go-273641.html) and [Super Mario Run](https://apps.apple.com/my/app/super-mario-run/id1145275343) | Scrolling pressure and short windows to act | Players move the hero freely within the view and decide what to pull to catch the fruit. |
+| [Bugsnax](https://store.steampowered.com/app/674140/Bugsnax/) | Catching living food | Give rambutan creatures an original look, movement and relationship to the rope puzzles. |
+
+No exact **Rope & Rambutan** game title surfaced in the public scan, but **Rambutan Pop** is a close branding neighbour. The title is provisional. Search exact and similar marks through [MyIPO](https://www.myipo.gov.my/search-trademark/) and [WIPO](https://www.wipo.int/en/web/global-brand-database/index) before committing to branding or public release; no trademark clearance has been obtained.
+
+## 5. Commercial model
+
+**Lead with a free complete route and a permanent, one-time full-game unlock. Launch without ads.**
+
+| Offer | What the player gets |
+| --- | --- |
+| **Free night market** | A complete route with a finish, local best score, instant retries and free no-scroll practice. The three-stall prototype is shorter than the intended free launch route. |
+| **Full game unlock** | Two new routes with distinct prop interactions and creatures. The Lantern Festival can use lowered lantern platforms to transfer fruit across alleys. The Hilltop Orchard can use harvest chutes to redirect fruit between terraces. Include replay challenges, a few earnable cosmetic extras and purchase restoration. |
+| **What will not be sold** | Extra seconds, second chances, missed-catch retries, hints, random rewards or subscriptions. No ads between stalls or before Retry. |
+
+Test **RM9.90 and RM14.90** as price hypotheses with adult buyers once they can see the offer. Malaysia App Store reference points from the scan: [Cut the Rope GOLD](https://apps.apple.com/my/app/cut-the-rope-gold/id1024505111) RM9.90, [CHUCHEL](https://apps.apple.com/my/app/chuchel/id1296646396) RM19.90 and [Super Mario Run](https://apps.apple.com/my/app/super-mario-run/id1145275343) RM44.90 for all six worlds. These are comparisons, not evidence of demand or conversion for this game.
+
+**Illustrative economics:** At RM9.90 with a 15% [Google Play service fee](https://support.google.com/googleplay/android-developer/answer/112622?hl=en-my), proceeds are about RM8.42 per sale before taxes, refunds and other costs. At 10,000 installs, 1%, 3% and 5% purchase rates yield roughly RM842, RM2,525 and RM4,208 respectively. At 3%, that is only about RM0.25 per install before other costs. Do not buy installs on the strength of these scenarios. Check the actual fee and purchase rate first.
+
+If ads are ever reconsidered, keep them optional, outside gameplay and cosmetic-only. Any child-targeted or mixed-audience version must comply with [Google Play Families policies](https://support.google.com/googleplay/android-developer/answer/9893335). A digital full-game unlock on Google Play generally uses [Play Billing](https://support.google.com/googleplay/android-developer/answer/9858738).
+
+## 6. Build and launch gates
+
+| Stage | Deliverable and exit test |
+| --- | --- |
+| **M0: Rope greybox** | Local phone-browser build with a moving camera, one hook, one awning, one catch and instant retry. Verify target selection, harmless out-of-range throws and the catch grace period on touch and keyboard. |
+| **M1: Three-stall browser demo** | Complete the short run and results, add practice, compare two scroll speeds, and finish the core art and sound. Test pausing and resuming, narrow phone screens, and whether each clue is readable before the stall reaches its decision point. |
+| **M2: Playtest and offer test** | Start with around 20 informal testers. Aim for at least 15 first catches without coaching and at least 8 voluntary retries. In interviews, a missed catch should sound like “I’ll try that ring next time,” not “I never saw it.” Separately show adults the paid content and prices. Purchase intent is not a sales forecast. Obtain appropriate consent before involving minors. |
+| **M3: Android launch, if earned** | Finish the free launch route and both paid routes before selling the unlock. Use platform billing, test restoration and keep progress local where practical. If a new personal account is subject to Google's [closed-test rule](https://support.google.com/googleplay/android-developer/answer/14151465), plan for 12 continuously opted-in testers over 14 days before applying for production access. |
+| **M4: Expand only on evidence** | Consider iOS once mobile completion and actual purchases justify the work. Consider Steam only if there is a substantial keyboard/controller version. Defer marketing spend, merchandise and additional ports until the core loop works. |
+
+**Next build task:** Make the awning pull playable. Test whether the player spots the bouncing fruit, understands the glow, and can land the catch before the camera moves on. Then add the other two stalls. No development or deployment is part of this plan update.
