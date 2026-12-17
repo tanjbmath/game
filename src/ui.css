@@ -1,0 +1,15 @@
+:root{font-family:Nunito,system-ui,sans-serif;color:#fdf2cf;background:#415f45;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;overflow:hidden}#world,#world canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+header>div:first-child,#notice,#editor,.modes{border:1px solid #f7d68c8a;background:#203a31f5;box-shadow:0 5px 18px #12221645;border-radius:16px}
+header>div:first-child{padding:7px 13px}header span{font:600 11px Fredoka,sans-serif;letter-spacing:.19em;color:#ffdd8b}h1{font:600 clamp(18px,3vw,30px) Fredoka,sans-serif;margin:0;line-height:1}
+.modes{display:flex;gap:4px;padding:5px;pointer-events:auto}
+button,label{font:800 14px Nunito,sans-serif;background:#f4e1ac;color:#253d30;border:0;border-radius:9px;min-height:39px;padding:8px 12px;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:#aed396}button:focus-visible,label:focus-visible{outline:3px solid white;outline-offset:2px}
+#notice{position:fixed;top:82px;left:50%;transform:translateX(-50%);max-width:95vw;width:max-content;font-size:13px;padding:8px 14px;pointer-events:none}
+#editor{position:fixed;bottom:max(9px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:96vw;padding:7px;width:max-content}
+.row{display:flex;gap:5px;margin:3px;overflow:auto;scrollbar-width:thin}.row:last-child{margin-bottom:0}.small button,.small label{min-height:30px;padding:4px 9px;font-size:12px}.kit button{background:#e7edc5}.kit button[aria-pressed=true],#approve{background:#f9bd69}
+#playControls{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:16px;right:16px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#playControls button{pointer-events:auto;min-width:46px;min-height:46px;touch-action:none}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.dpad button:first-child{grid-column:2}.dpad button:nth-child(2){grid-column:1}
+[hidden]{display:none!important}
+@media(max-width:480px){button{padding-inline:9px;font-size:13px}header{gap:5px}header>div:first-child{padding-inline:8px}}

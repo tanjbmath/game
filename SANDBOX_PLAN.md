@@ -1,0 +1,34 @@
+# GameOn · Town Workshop design plan
+
+**Promise:** Shape the land, watch townsfolk bring your ideas to life, then walk into the world and play in it. This is a mobile-first town sandbox, not a voxel survival game or a general game engine. Short visits should feel rewarding without timers, streaks, or excessive menus. Ages and RPG expeditions can provide optional materials or new styles later; the first creative tools do not require reaching Space.
+
+## 1. Start from the land
+
+- Start every new slot as a level meadow with two obvious choices: **Build from Scratch** or **Surprise Me**. Surprise Me creates an editable preview of a seeded plan with terrain, scenery, paths and starter buildings. Offer reroll, individual edits, cancellation, and explicit approval. A reroll does not replace the saved town. Do not let generated houses block major routes or shatter the only river crossing.
+- Put water, hills, mountains, rocks, trees, bridges, roads and buildings in a shared build tray. First deliver movable water/river reaches and hill shapes; later add bank/river strokes and raise/lower/flatten on bounded terrain. Keep a ground model that both walking and citizen routes read. No fluid simulation, infinite worlds, or full voxel digging.
+- Build jobs have a visible plan and committed construction. Give the player a route preview, blocked placements and checks for stranded homes or bridges before changing existing terrain. Stage crossings or reroute crews before new water takes effect. Undo, move without demolition, restore and redo where practical.
+
+## 2. The people build it
+
+Every placement is a tiny scene, from a gardener watering a new sapling to a crew shovelling gravel into a mountain. Use shared job stages and resource-appropriate props: approach, prepare, build, finish. Cottages use framework and scaffolding; mountains rise in a few mounds with a summit flag; a dry river trench fills gradually. Humor is occasional and optional: a precarious wheelbarrow, a plank that won't turn a corner, or a puddle misstep. No joke pauses progress. Queue whole plans in waves and let the player keep editing while crews work. A one-button instant test mode can let builders check a route without replaying every work animation.
+
+## 3. Build and play the same map
+
+- Free drag/rotate inspired by Lumvee2. Compatible edges highlight and snap when close; use typed, named ports with orientation. A platform can hold a ladder, slide or bridge where their geometry fits. Allow detach and snap-off; rotating or moving a parent preserves its attached group, subject to bounds and collision. Preview where the bottom of a slide lands. Keep movement and rotation equally usable by touch or keyboard.
+- One playable hero controller, two cameras: GameOn's overhead view and first person. Both traverse the same routes and use the same ladder/slide actions. No camera can let a player bypass collision. Give first person gentle motion, look controls, short interaction prompts, and a quick return to overhead. Keep the town NPC simulation separate from the camera.
+- Use placeable starts, flags/checkpoints, and finishes to author mini-games without scripts. First: Lantern Trail. Next: a timed hill or obstacle course, then delivery challenges. Validate that a published challenge can be finished. Keep untimed free roam available. The same kit should make two noticeably different routes rather than only one predetermined course.
+
+## 4. Offline maps and live rooms are separate
+
+- **Personal:** versioned local map saves, explicit import/export and backup. Cache the installed app and all required assets so a previously downloaded map opens in airplane mode; test cold reload, upgrades and clearing storage separately. Browser storage does not replace user exports.
+- **Publish:** start with a private map code pointing to an immutable, size-limited snapshot; future revisions cannot silently overwrite a downloaded copy. A download stores terrain, allowed asset identifiers, placements, connections and game rules. Never include account data, co-op credentials, arbitrary uploads, scripts, or a live save. Validate sizes, ids, bounds, connection types and reachable rules on both ends. Read-only visit first; remix writes a new local slot. Use one-shot metadata and file downloads; no Firestore subscriptions, cloud simulation, or per-frame reads. Hosting downloads still uses storage and bandwidth. Do not add a public catalogue or chat before moderation/reporting and access controls are ready.
+- **Host live:** short-lived invite code, signaling, WebRTC gameplay data channels and a TURN relay fallback. Start with two players; the host is authoritative for map version, actions and mini-game results. Send bounded input/events and positions, interpolate each guest's display, and animate ambient workers locally. Guests play but cannot edit by default; host closing ends the room. Do not store real-time game state in Firestore. Test Wi-Fi/Wi-Fi and Wi-Fi/mobile, disconnect, bad version, and host loss; enforce session and bandwidth limits before wider access.
+
+## 5. Build order and acceptance
+
+1. **Riverbend foundation (current branch):** import a small set of GameOn GLBs and animation, isolated Three.js entry and local save; blank start, seeded town preview, rotation, attachment, staged jobs, overhead/first person traversal, and a flag challenge. This is not full Alderbrook: the current scene uses a small construction queue and simple movement; water is a placed reach, not an editable river network. Detailed comedy, full terrain tooling, automatic citizen rerouting, instant test mode, terrain painting and larger simulations are future work.
+2. **Prove the editor:** two different layouts from the same kit; no stuck snap/rotation; build and ride a new route in five minutes on a phone. Add editable generated preview, ghost previews, blueprint undo/redo and construction-aware navigation. Establish physical Android frame time and memory budget before scaling piece counts. Share models/materials, pool workers, rebuild paths on committed edits, and avoid heavy effects on every prop.
+3. **Prove sharing:** exported map validates and reopens identically; first download followed by airplane-mode reload makes no server calls. Then add private snapshots and a separate remix slot.
+4. **Prove live rooms:** host + guest can both finish the exact authored course, without database listeners. Measure direct and relayed connections before adding players or co-editing.
+
+Source reference: [GameOn](https://github.com/tanjbmath/gameon) provides the art, construction, citizen and dungeon patterns. [Lumvee2](https://github.com/tanjbmath/lumvee2) provides the free-placement reference. Reuse selectively; leave the existing campaign, saves and source repositories alone. The old Rope & Rambutan repository contents are kept in [fridge/](fridge/README.md).
