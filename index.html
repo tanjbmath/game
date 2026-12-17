@@ -3,9 +3,20 @@
 <header><div><span>GAMEON</span><h1>Town Workshop</h1></div><div class="modes"><button id="build" aria-pressed="true">Build</button><button id="play" aria-pressed="false">Play</button><button id="view" hidden>First person</button></div></header>
 <div id="notice" role="status">Opening your meadow…</div>
 <section id="editor" aria-label="Map editor">
-  <div class="row"><button id="random">✦ Surprise Me</button><button id="approve" hidden>Build this plan</button><button id="cancelPlan" hidden>Cancel plan</button><button id="undo">Undo</button><button id="rotate">Rotate ↻</button><button id="snap" aria-pressed="true">Snap on</button><button id="move">Move</button><button id="attach" hidden>Detach</button></div>
-  <div class="row kit" id="kit"></div>
-  <div class="row small"><button id="export">Export map</button><label for="import">Import map</label><input id="import" type="file" accept=".json,application/json" hidden></div>
+  <section id="tray" aria-label="Build options" hidden>
+    <div class="tray-heading"><h2 id="trayTitle">Terrain</h2><button id="closeTray" aria-label="Close build options">×</button></div>
+    <div class="kit" id="kit"></div>
+    <div class="row" id="terrainTools"><button id="random">✦ Surprise Me</button><button id="approve" hidden>Build this plan</button><button id="cancelPlan" hidden>Cancel plan</button></div>
+    <div class="row small"><button id="undo">Undo</button><button id="snap" aria-pressed="true">Snap on</button><button id="move">Move</button><button id="attach" hidden>Detach</button></div>
+    <div id="mapFiles" class="row small"><button id="export">Export map</button><label for="import">Import map</label><input id="import" type="file" accept=".json,application/json" hidden></div>
+  </section>
+  <div id="placementControls" hidden aria-label="Confirm placement">
+    <button id="cancelPlacement" aria-label="Cancel placement">×</button>
+    <div id="rotationDial" role="slider" tabindex="0" aria-label="Rotation" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><i></i><span id="rotationDegrees">0°</span></div>
+    <button id="confirmPlacement" aria-label="Confirm placement">✓</button>
+  </div>
+  <button class="selector" id="terrainSelector" aria-expanded="false" aria-controls="tray">Terrain <span aria-hidden="true">⌃</span></button>
+  <button class="selector" id="constructsSelector" aria-expanded="false" aria-controls="tray">Constructs <span aria-hidden="true">⌃</span></button>
 </section>
 <section id="playControls" hidden aria-label="Walk controls">
   <div class="dpad"><button data-key="up" aria-label="Walk forward">↑</button><button data-key="left" aria-label="Walk left">←</button><button data-key="down" aria-label="Walk back">↓</button><button data-key="right" aria-label="Walk right">→</button></div><button id="action">Use</button>

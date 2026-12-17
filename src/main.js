@@ -17,13 +17,48 @@ const world=new T.Group(),crewLayer=new T.Group();scene.add(world,crewLayer);
 scene.add(new T.HemisphereLight('#fff5d0','#779266',2.1));
 const keyLight=new T.DirectionalLight('#fff2d3',2.4);keyLight.position.set(-6,15,8);scene.add(keyLight);
 const box=(w,h,d,c)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c,roughness:.93}));m.userData.generated=true;return m;};
-const turf=box(74,.15,74,'#91b96d');turf.position.y=-.15;scene.add(turf);
-const mat=new T.MeshStandardMaterial({color:'#a8c679',roughness:1});
-const patch=new T.InstancedMesh(new T.CircleGeometry(1,6),mat,170),temp=new T.Object3D();scene.add(patch);
-for(let i=0;i<170;i++){
-  temp.position.set(Math.sin(i*38.2)*36,-.069,Math.sin(i*64.18)*36);temp.rotation.x=-Math.PI/2;
-  temp.scale.setScalar(.16+((i*13)%23)/17);temp.updateMatrix();patch.setMatrixAt(i,temp.matrix);
+// Adapt Lumvee2's settlement/landscape.js grass and woodland palette.
+const meadow=new T.Color('#80a343'),woodland=new T.Color('#426f43'),sunlit=new T.Color('#a1ad60');
+const surface=new T.PlaneGeometry(86,86,70,70);surface.rotateX(-Math.PI/2);
+const points=surface.attributes.position,colors=new Float32Array(points.count*3);
+const color=new T.Color();
+function mottling(x,z){
+  return Math.sin(x*.23+z*.39)*.45+Math.sin(x*.49-z*.21+1.5)*.35+
+    Math.sin((x*.99+z*.77)+Math.sin(z*.53)*1.3)*.20;
 }
+for(let i=0;i<points.count;i++){
+  const x=points.getX(i),z=points.getZ(i),variation=mottling(x,z);
+  const edge=T.MathUtils.smoothstep(Math.hypot(x,z),20,48);
+  points.setY(i,-.044+Math.sin(x*.31+z*.23)*.018+Math.sin(z*.41-x*.18)*.010);
+  color.copy(meadow).lerp(woodland,Math.max(0,.12+.38*edge-.16*variation));
+  color.lerp(sunlit,Math.max(variation,0)*.23);
+  color.multiplyScalar(.95+variation*.075);
+  color.toArray(colors,i*3);
+}
+surface.setAttribute('color',new T.BufferAttribute(colors,3));
+surface.computeVertexNormals();
+scene.add(new T.Mesh(surface,new T.MeshStandardMaterial({vertexColors:true,roughness:1})));
+
+// Small irregular grass tufts, one batch; no texture downloads or collision.
+const blade=new T.BufferGeometry();
+blade.setAttribute('position',new T.Float32BufferAttribute([
+ -.11,0,.04,-.04,0,.04,-.13,.18,.015,
+ -.03,0,0,.045,0,0,.016,.25,-.05,
+ .042,0,-.025,.11,0,-.025,.14,.16,.008,
+ 0,0,-.11,0,0,-.035,-.04,.19,-.10,
+],3));blade.computeVertexNormals();
+const tufts=new T.InstancedMesh(blade,new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide,roughness:1}),300);
+const temp=new T.Object3D();let seed=73591;
+const rng=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+for(let i=0;i<tufts.count;i++){
+ let x,z,patch;
+ do{x=rng()*77-38.5;z=rng()*77-38.5;patch=mottling(x,z);}while(rng()>(.46+patch*.4));
+ temp.position.set(x,-.059,z);temp.rotation.y=rng()*Math.PI*2;
+ const size=.45+rng()*.60;temp.scale.set(size,size,size);temp.updateMatrix();tufts.setMatrixAt(i,temp.matrix);
+ color.copy(meadow).lerp(woodland,.26+rng()*.40).multiplyScalar(.82+rng()*.18);
+ tufts.setColorAt(i,color);
+}
+scene.add(tufts);
 const mods={}, loader=new GLTFLoader();
 await Promise.all(['hero','cottageBlue','scaffold','wheelbarrow','rock','mountain','bridge'].map(async name=>{
   mods[name]=await loader.loadAsync(import.meta.env.BASE_URL+'art/'+name+'.glb');
@@ -82,7 +117,8 @@ function visual(kind){
  return g;
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),center=new T.Vector3();
-let state=fresh(),plan=null,mode='build',selected='cottage',pieceId=null,move=false,snapping=true,angle=0,first=false,yaw=0,zoom=innerWidth<600?48:30;
+let state=fresh(),plan=null,mode='build',selected=null,openTray=null,pieceId=null,move=false,snapping=true,angle=0,first=false,yaw=0,zoom=innerWidth<600?48:30;
+let draft=null,draftMesh=null;
 let ride=null,flags=new Set(),ridetime=null;
 function resetPlay(){ride=null;flags.clear();ridetime=null;hero.g.position.set(0,0,11);}
 const history=[],jobs=new Map(),rendered=new Map();
@@ -102,7 +138,7 @@ function rebuild(){
    if(plan){
      g.traverse(o=>{if(o.isMesh){if(!o.userData.generated)o.material=o.material.clone();o.userData.previewMaterial=true;o.material.transparent=true;o.material.opacity=.49;}});
    }
-   g.visible=Boolean(plan||p.built);world.add(g);rendered.set(p.id,{g});
+   g.visible=Boolean(plan||p.built)&&draft?.existing!==p.id;world.add(g);rendered.set(p.id,{g});
  }
  for(const j of jobs.values()){j.marker.visible=!plan;j.worker.g.visible=!plan;}
  camera();
@@ -117,61 +153,122 @@ function camera(){
  eyeCam.aspect=a;eyeCam.updateProjectionMatrix();
  eyeCam.position.set(pos.x,pos.y+1.4,pos.z);eyeCam.lookAt(pos.x+Math.sin(yaw)*9,pos.y+.9,pos.z-Math.cos(yaw)*9);
  hero.g.visible=mode!=='play'||!first;
+ if(draft&&!$('#placementControls').hidden){
+   const p=draft.item,r=kit[p.kind].radius;
+   const screen=(x,z)=>new T.Vector3(x,0,z).project(mapCam);
+   const low=Math.max(...[-r,r].flatMap(dx=>[-r,r].map(dz=>(1-screen(p.x+dx,p.z+dz).y)*h/2)));
+   const sx=(1+screen(p.x,p.z).x)*w/2;
+   $('#placementControls').style.left=T.MathUtils.clamp(sx-holder.getBoundingClientRect().left-10,86,w-106)+'px';
+   $('#placementControls').style.bottom=Math.max(57,h-Math.min(h-34,low+72)-10)+'px';
+ }
 }
 function setMode(next){
  if(plan){notify('Confirm or cancel the town plan first.');return;}
- mode=next;$('#editor').hidden=next!=='build';$('#playControls').hidden=next!=='play';$('#view').hidden=next!=='play';
+ if(draft){notify('Confirm or cancel the piece first.');return;}
+ mode=next;if(next==='play')setTray(null);$('#editor').hidden=next!=='build';$('#playControls').hidden=next!=='play';$('#view').hidden=next!=='play';
  for(const k of ['build','play'])$('#'+k).setAttribute('aria-pressed',String(next===k));
  if(next==='play')notify('Walk with the arrows or WASD. Get close to a ladder, slide, or flag and press Use.');
- else notify('Pick a piece, then tap the ground. Drag to pan; scroll or +/- to zoom.');
+ else notify('Open Terrain or Constructs to build. Drag the ground to pan.');
  camera();
 }
-function setPlan(v){if(v){center.set(0,0,0);zoom=Math.max(zoom,Math.min(65,25*holder.clientHeight/holder.clientWidth));}plan=v;$('#approve').hidden=!v;$('#cancelPlan').hidden=!v;rebuild();}
+function setPlan(v){clearDraft();if(v){center.set(0,0,0);zoom=Math.max(zoom,Math.min(65,25*holder.clientHeight/holder.clientWidth));}plan=v;$('#approve').hidden=!v;$('#cancelPlan').hidden=!v;rebuild();}
+const terrainKinds=new Set(['mountain','river','rock']);
+function setTray(kind){
+ openTray=kind;$('#tray').hidden=!kind;$('#placementControls').hidden=Boolean(kind)||!draft;$('#tray').dataset.side=kind??'terrain';
+ $('#trayTitle').textContent=kind==='terrain'?'Terrain':'Constructs';$('#attach').hidden=!draft?.item.attached;
+ $('#terrainTools').hidden=kind!=='terrain';$('#mapFiles').hidden=kind!=='terrain';
+ for(const key of ['terrain','constructs'])$('#'+key+'Selector').setAttribute('aria-expanded',String(key===kind));
+ document.querySelectorAll('[data-kind]').forEach(b=>b.hidden=(terrainKinds.has(b.dataset.kind)?'terrain':'constructs')!==kind);
+}
+for(const key of ['terrain','constructs'])$('#'+key+'Selector').onclick=()=>setTray(openTray===key?null:key);
+$('#closeTray').onclick=()=>{const prev=openTray;setTray(null);if(prev)$('#'+prev+'Selector').focus();};
 function setPiece(k){
- selected=k;pieceId=null;move=false;$('#attach').hidden=true;$('#move').textContent='Move';
+ clearDraft();selected=k;pieceId=null;move=false;$('#attach').hidden=true;$('#move').textContent='Move';
  document.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===k)));
 }
 for(const [kind,v] of Object.entries(kit)){
- const b=document.createElement('button');b.dataset.kind=kind;b.textContent=v.label;b.onclick=()=>{setPiece(kind);notify('Tap the meadow to place '+v.label.toLowerCase()+'.');};$('#kit').append(b);
+ const b=document.createElement('button');b.dataset.kind=kind;b.textContent=v.label;b.onclick=()=>{setPiece(kind);setTray(null);notify('Tap the meadow to place '+v.label.toLowerCase()+'.');};$('#kit').append(b);
 }
 function nextId(){return Math.max(0,...state.pieces.map(p=>p.id))+1;}
 const bounded=v=>T.MathUtils.clamp(v,-limits.edge,limits.edge);
+function clearDraft(){
+ if(draft?.existing){const g=rendered.get(draft.existing)?.g;if(g)g.visible=true;}
+ draft=null;removeDraftMesh();$('#placementControls').hidden=true;
+}
+function removeDraftMesh(){if(draftMesh){remove(draftMesh);draftMesh=null;}}
+function stageDraft(item,existing=null){
+ const prior=draft?.existing;if(prior&&prior!==existing){const g=rendered.get(prior)?.g;if(g)g.visible=true;}
+ draft={item,existing};setTray(null);
+ if(existing){const g=rendered.get(existing)?.g;if(g)g.visible=false;}
+ if(!draftMesh||draftMesh.userData.kind!==item.kind){
+   removeDraftMesh();draftMesh=visual(item.kind);draftMesh.userData.kind=item.kind;
+   draftMesh.traverse(o=>{if(o.isMesh){if(!o.userData.generated)o.material=o.material.clone();o.userData.previewMaterial=true;
+     o.material.transparent=true;o.material.opacity=.72;}});
+   world.add(draftMesh);
+ }
+ draftMesh.position.set(item.x,.018,item.z);draftMesh.rotation.y=item.angle;
+ const degrees=Math.round((item.angle%tau+tau)%tau*180/Math.PI)%360;
+ $('#rotationDial').setAttribute('aria-valuenow',degrees);
+ $('#rotationDial').style.setProperty('--angle',degrees+'deg');$('#rotationDegrees').textContent=degrees+'°';camera();
+}
+function confirmDraft(){
+ if(!draft)return;const {item,existing}=draft;
+ if(state.pieces.some(q=>q.id!==existing&&Math.hypot(q.x-item.x,q.z-item.z)<.55&&
+   !(new Set([q.kind,item.kind]).size===2&&[q.kind,item.kind].every(k=>k==='bridge'||k==='river')))){
+   notify('That spot is already occupied. Tap a new spot or cancel.');return;
+ }
+ const group=existing?moveGroup(state.pieces,existing,item):null;
+ if(existing&&group===state.pieces){notify('The connected pieces would be outside the map.');return;}
+ checkpoint();
+ if(existing)state.pieces=group;
+ else{state.pieces.push(item);angle=item.angle;}
+ clearDraft();pieceId=null;move=false;$('#attach').hidden=true;$('#move').textContent='Move';save();rebuild();
+ notify(kit[item.kind].label+(existing?' moved.':(item.attached?' snapped. The crew is coming.':' planned. The crew is coming.')));
+}
+$('#confirmPlacement').onclick=confirmDraft;
+$('#cancelPlacement').onclick=()=>{clearDraft();pieceId=null;move=false;$('#move').textContent='Move';notify('Placement cancelled.');};
+function turnDraft(a){
+ if(!draft)return;
+ stageDraft({...draft.item,angle:(a%tau+tau)%tau,attached:null},draft.existing);
+}
+const dial=$('#rotationDial');
+function dialAt(e){const b=dial.getBoundingClientRect();turnDraft(Math.atan2(e.clientX-b.left-b.width/2,-(e.clientY-b.top-b.height/2)));}
+dial.onpointerdown=e=>{dial.setPointerCapture(e.pointerId);dialAt(e);};
+dial.onpointermove=e=>{if(dial.hasPointerCapture(e.pointerId))dialAt(e);};
+dial.onkeydown=e=>{
+ if(!draft)return;
+ const sign={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];
+ if(sign){e.preventDefault();turnDraft(draft.item.angle+sign*(e.shiftKey?Math.PI/4:Math.PI/36));}
+ if(e.key==='Enter'){e.preventDefault();confirmDraft();}
+ if(e.key==='Escape')$('#cancelPlacement').click();
+};
 function commitAt(p){
  if(plan)return;
- if(move&&!pieceId){
+ if(draft){
+   const {item,existing}=draft;
+   stageDraft(snap({...item,x:bounded(p.x),z:bounded(p.z)},state.pieces,snapping),existing);
+   return;
+ }
+ if(move){
    const picks=[...rendered.entries()].filter(([,v])=>v.g.visible).map(([,v])=>v.g);
    const hit=ray.intersectObjects(picks,true)[0];let g=hit?.object;
    while(g&&!g.userData.id)g=g.parent;
-   if(g?.userData.id){
-     pieceId=g.userData.id;
-     const spec=state.pieces.find(x=>x.id===pieceId);
-     $('#attach').hidden=!spec.attached;notify('Selected '+kit[spec.kind].label+'. Tap its new position or rotate it.');
-   }else notify('Tap the piece you want to move.');
+   const spec=state.pieces.find(x=>x.id===g?.userData.id);
+   if(spec?.built){pieceId=spec.id;stageDraft({...spec},spec.id);notify('Tap a new spot or drag the ring to rotate. ✓ applies; × cancels.');}
+   else notify('Tap a finished piece to move or rotate it.');
    return;
  }
- if(pieceId&&move){
-   const item=state.pieces.find(s=>s.id===pieceId);if(!item?.built)return;
-   const attached=snap({...item,x:bounded(p.x),z:bounded(p.z)},state.pieces,snapping);
-   checkpoint();state.pieces=moveGroup(state.pieces,item.id,attached);save();rebuild();
-   $('#attach').hidden=!attached.attached;notify(kit[item.kind].label+' moved'+(attached.attached?' and snapped.':'.'));return;
- }
+ if(!selected){notify('Choose a piece from Terrain or Constructs first.');return;}
  if(state.pieces.length>=limits.pieces){notify('This playtest allows 100 pieces per map.');return;}
  const item=snap({id:nextId(),kind:selected,x:bounded(p.x),z:bounded(p.z),angle,built:false,attached:null},state.pieces,snapping);
- if(state.pieces.some(q=>Math.hypot(q.x-item.x,q.z-item.z)<.55&&!(new Set([q.kind,item.kind]).size===2&&[q.kind,item.kind].every(k=>k==='bridge'||k==='river')))){notify('That spot is already occupied.');return;}
- checkpoint();state.pieces.push(item);save();rebuild();
- notify(kit[selected].label+(item.attached?' snapped to a platform.':' planned. The crew is on its way.'));
+ stageDraft(item);
+ notify(item.attached?'Snapped to a platform. ✓ to build.':'Drag the ring to rotate. ✓ to build, × to cancel.');
 }
 $('#build').onclick=()=>setMode('build');$('#play').onclick=()=>setMode('play');
 $('#view').onclick=()=>{first=!first;$('#view').textContent=first?'Overhead':'First person';camera();};
-$('#move').onclick=()=>{if(plan)return;move=!move;pieceId=null;$('#attach').hidden=true;$('#move').textContent=move?'Cancel move':'Move';notify(move?'Tap a finished piece to select it.':'Tap the ground to place a new piece.');};
-$('#attach').onclick=()=>{const item=state.pieces.find(p=>p.id===pieceId);if(!item?.attached)return;checkpoint();item.attached=null;save();$('#attach').hidden=true;notify('Piece detached. Tap to move it.');};
-$('#rotate').onclick=()=>{
- if(!pieceId){angle=(angle+Math.PI/4)%tau;notify('Next piece rotated '+Math.round(angle*180/Math.PI)+'°.');return;}
- const p=state.pieces.find(p=>p.id===pieceId);if(!p?.built||p.attached){notify('Detach that piece before rotating it on its own.');return;}
- const turn={...p,angle:(p.angle+Math.PI/4)%tau};
- checkpoint();state.pieces=moveGroup(state.pieces,p.id,turn);save();rebuild();
-};
-$('#snap').onclick=()=>{snapping=!snapping;$('#snap').setAttribute('aria-pressed',String(snapping));$('#snap').textContent=snapping?'Snap on':'Snap off';};
+$('#move').onclick=()=>{if(plan)return;clearDraft();move=!move;pieceId=null;$('#attach').hidden=true;$('#move').textContent=move?'Cancel move':'Move';if(move)setTray(null);notify(move?'Tap a finished piece to select it.':'Choose a piece or tap the ground to place it.');};
+$('#attach').onclick=()=>{if(draft?.item.attached)stageDraft({...draft.item,attached:null},draft.existing);};
+$('#snap').onclick=()=>{snapping=!snapping;$('#snap').setAttribute('aria-pressed',String(snapping));$('#snap').textContent=snapping?'Snap on':'Snap off';if(draft)stageDraft(snap(draft.item,state.pieces,snapping),draft.existing);};
 $('#undo').onclick=()=>{if(plan||!history.length)return;clearJobs();state=decode(history.pop());setPiece(selected);save();rebuild();notify('Last edit undone.');};
 $('#random').onclick=()=>{setPlan(surprise(Date.now()));notify('Preview only. Reroll, cancel, or build this plan.');};
 $('#cancelPlan').onclick=()=>{setPlan(null);notify('Plan cancelled. Your map is unchanged.');};
@@ -207,7 +304,7 @@ holder.addEventListener('pointercancel',()=>{pointer=null;});
 function changeZoom(delta){zoom=T.MathUtils.clamp(zoom+delta,12,65);camera();}
 holder.addEventListener('wheel',e=>{e.preventDefault();changeZoom(e.deltaY*.035);},{passive:false});
 const keys=new Set(),keyboard={w:'up',a:'left',s:'down',d:'right',ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right'};
-window.addEventListener('keydown',e=>{if(e.key==='e'&&!e.repeat&&mode==='play')use();if(e.key==='+'||e.key==='=')changeZoom(-3);if(e.key==='-')changeZoom(3);if(mode==='play'&&keyboard[e.key]){e.preventDefault();keys.add(keyboard[e.key]);}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&draft)$('#cancelPlacement').click();if(e.key==='e'&&!e.repeat&&mode==='play')use();if(e.key==='+'||e.key==='=')changeZoom(-3);if(e.key==='-')changeZoom(3);if(mode==='play'&&keyboard[e.key]){e.preventDefault();keys.add(keyboard[e.key]);}});
 window.addEventListener('keyup',e=>keys.delete(keyboard[e.key]));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);};
@@ -288,7 +385,7 @@ function labor(dt){
  }
 }
 function resize(){renderer.setSize(holder.clientWidth,holder.clientHeight,false);camera();}
-window.addEventListener('resize',resize);resize();setPiece(selected);rebuild();
-notify(persisted?'Your meadow is ready. Pick a piece or press Play.':'Start with an empty meadow. Choose a piece or tap Surprise Me.');
+window.addEventListener('resize',resize);resize();setPiece(selected);setTray(null);rebuild();
+notify(persisted?'Your meadow is ready. Pick a piece or press Play.':'Start with an empty meadow. Open Terrain or Constructs.');
 let last=performance.now();
 renderer.setAnimationLoop(now=>{const dt=Math.min(.075,(now-last)/1000);last=now;if(document.hidden)return;labor(dt);if(mode==='play')play(dt);camera();renderer.render(scene,mode==='play'&&first?eyeCam:mapCam);});
