@@ -1,0 +1,32 @@
+:root{font-family:Nunito,system-ui,sans-serif;color:#fdf2cf;background:#415f45;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;overflow:hidden}#world,#world canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
+header>div:first-child,#notice,#editor,.modes{border:1px solid #f7d68c8a;background:#203a31f5;box-shadow:0 5px 18px #12221645;border-radius:16px}
+header>div:first-child{padding:7px 13px}header span{font:600 11px Fredoka,sans-serif;letter-spacing:.19em;color:#ffdd8b}h1{font:600 clamp(18px,3vw,30px) Fredoka,sans-serif;margin:0;line-height:1}
+.modes{display:flex;gap:4px;padding:5px;pointer-events:auto}
+button,label{font:800 14px Nunito,sans-serif;background:#f4e1ac;color:#253d30;border:0;border-radius:9px;min-height:39px;padding:8px 12px;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{background:#aed396}button:focus-visible,label:focus-visible{outline:3px solid white;outline-offset:2px}
+#notice{position:fixed;top:82px;left:50%;transform:translateX(-50%);max-width:95vw;width:max-content;font-size:13px;padding:8px 14px;pointer-events:none}
+#editor{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));pointer-events:none}
+.selector,#tray{pointer-events:auto}
+.selector{position:absolute;bottom:0;min-height:46px;background:#f4e1ac;border:2px solid #203a31;color:#203a31;box-shadow:0 4px 12px #12221645;font:600 16px Fredoka,sans-serif;border-radius:14px;padding:8px 13px}
+.selector span{margin-left:6px;color:#57765d;display:inline-block}
+.selector[aria-expanded=true]{background:#add798}.selector[aria-expanded=true] span{transform:rotate(180deg)}
+#terrainSelector{left:0}#constructsSelector{right:0}
+#tray{position:absolute;bottom:53px;width:min(410px,100%);max-height:min(340px,52vh);overflow:auto;border:1px solid #f7d68c8a;background:#203a31f5;box-shadow:0 5px 18px #12221645;border-radius:16px;padding:9px}
+#tray[data-side=terrain]{left:0}#tray[data-side=constructs]{right:0}
+.tray-heading{display:flex;align-items:center;justify-content:space-between;padding:0 1px 5px 4px}
+.tray-heading h2{font:600 18px Fredoka,sans-serif;margin:0}.tray-heading button{min-width:36px;min-height:36px;padding:0;font-size:21px;background:#345748;color:#fdf2cf}
+.row,.kit{display:flex;flex-wrap:wrap;gap:5px;margin:3px}.kit{margin-bottom:8px}
+.row:last-child{margin-bottom:0}.small button,.small label{min-height:36px;padding:4px 9px;font-size:12px}.kit button{background:#e7edc5}.kit button[aria-pressed=true],#approve{background:#f9bd69}
+#playControls{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:16px;right:16px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#playControls button{pointer-events:auto;min-width:46px;min-height:46px;touch-action:none}.dpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.dpad button:first-child{grid-column:2}.dpad button:nth-child(2){grid-column:1}
+[hidden]{display:none!important}
+@media(max-width:480px){button{padding-inline:9px;font-size:13px}header{gap:5px}header>div:first-child{padding-inline:8px}}
+#placementControls{position:absolute;display:flex;align-items:center;gap:8px;transform:translateX(-50%);pointer-events:auto;z-index:2}
+#rotationDial{position:relative;display:grid;place-items:center;width:60px;height:60px;border:2px solid #fff0cacf;border-radius:50%;background:#263c3269;color:#fff1cb;font:600 14px Fredoka,sans-serif;box-shadow:0 2px 8px #27382330;cursor:grab;touch-action:none;user-select:none}
+#rotationDial i{position:absolute;inset:0;transform:rotate(var(--angle,0deg));pointer-events:none}
+#rotationDial i::before{content:"";position:absolute;background:#ffdc85;border:1px solid #334132;border-radius:50%;width:13px;height:13px;left:50%;top:-5px;transform:translateX(-50%)}
+#placementControls button{border:1px solid #f2e2a9;width:44px;height:44px;min-height:44px;padding:0;font-size:24px;border-radius:50%;background:#324b3ae6;color:#ffead0}
+#placementControls #confirmPlacement{background:#b9d994;color:#264436}
+#rotationDial:focus-visible{outline:3px solid #fff;outline-offset:2px}
