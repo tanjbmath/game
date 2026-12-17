@@ -12,7 +12,7 @@
 | Playing your build | Walk in the same town, cross bridges, climb and slide, set a Lantern Trail with local best times, or hide stars for a scavenger hunt. | More combinable play pieces, replay goals, interactions and simple reusable rule presets. |
 | Living town | Crew arrives and construction progresses; no resource pressure. | Persistent roaming citizens, individual work tools/jokes and gradual seasonal changes. |
 | Sharing | Local autosave plus validated map file import/export. | Offline installation, read-once downloadable maps, moderation and opt-in host co-op. No live listeners or new backend added. |
-| Mobile | Two bottom drawers, touch drag, pinch, directional buttons; a lightweight overhead mode if WebGL is unavailable. | Physical midrange Android input, performance, memory and battery testing. First person requires WebGL. |
+| Mobile | Two bottom drawers, touch drag, pinch, a floating joystick, split first-person move and look; a lightweight overhead mode if WebGL is unavailable. | Physical midrange Android input, performance, memory and battery testing. First person requires WebGL. |
 
 ## Next milestone
 

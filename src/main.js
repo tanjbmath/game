@@ -4,6 +4,7 @@ import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import '@fontsource/fredoka/latin-600.css';
 import '@fontsource/nunito/latin-800.css';
 import './ui.css';
+import {bindFloatingJoystick,bindLookGesture,eyeDirection,firstPersonStep,followHeight,followWeight,movement,turnLook} from './controls.js';
 import {bridgeDeck,decode,fit,fresh,groundAt,isWater,kit,limits,moveGroup,removePiece,riverWidth,rotated,snap,storageKey,surprise,tau,trailKey,traversal,waterLevel} from './world.js';
 
 const $=s=>document.querySelector(s), note=t=>$('#notice').textContent=t;
@@ -147,13 +148,13 @@ function visual(kind){
  return g;
 }
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),center=new T.Vector3();
-let state=fresh(),plan=null,mode='build',selected=null,openTray=null,pieceId=null,move=false,snapping=true,angle=0,first=false,yaw=0,zoom=innerWidth<600?48:30;
+let state=fresh(),plan=null,mode='build',selected=null,openTray=null,pieceId=null,move=false,snapping=true,angle=0,first=false,yaw=0,pitch=0,facing=0,playZoom=1,zoom=innerWidth<600?48:30;
 let draft=null,draftMesh=null;
 let ride=null,flags=new Set(),ridetime=null,stars=new Set();
 const bestKey='gameon:town-workshop:trail-bests:1';
 let bests={};try{bests=JSON.parse(localStorage.getItem(bestKey)||'{}')??{};}catch{}
 function resetTrail(){flags.clear();ridetime=null;stars.clear();}
-function resetPlay(){ride=null;resetTrail();hero.g.position.set(0,0,11);}
+function resetPlay(){ride=null;resetTrail();hero.g.position.set(0,0,11);facing=0;followReady=false;}
 function trailHud(){
  const key=trailKey(state.pieces),count=key?key.split(';').length:0;
  const total=state.pieces.filter(p=>p.built&&p.kind==='star').length;
@@ -235,14 +236,28 @@ function rebuild(){
 }
 const checkpoint=()=>{history.push(JSON.stringify(state));if(history.length>25)history.shift();};
 function notify(t){note(t);}
-function camera(){
+const follow=new T.Vector3(),desired=new T.Vector3();
+const compact=matchMedia('(pointer: coarse), (max-width: 760px)'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let followReady=false;
+function camera(dt=0){
  const pos=hero.g.position,w=holder.clientWidth,h=holder.clientHeight,a=w/Math.max(1,h);
- const v=mode==='play'?pos:center,x=v.x,z=v.z;
- mapCam.left=-zoom*a/2;mapCam.right=zoom*a/2;mapCam.top=zoom/2;mapCam.bottom=-zoom/2;mapCam.near=.1;mapCam.far=145;
- mapCam.position.set(x+27,33,z+32);mapCam.lookAt(x,0,z);mapCam.updateProjectionMatrix();
- eyeCam.aspect=a;eyeCam.updateProjectionMatrix();
- eyeCam.position.set(pos.x,pos.y+1.4,pos.z);eyeCam.lookAt(pos.x+Math.sin(yaw)*9,pos.y+.9,pos.z-Math.cos(yaw)*9);
- hero.g.visible=mode!=='play'||!first;
+ const playing=mode==='play',span=playing?followHeight(a)*playZoom:zoom;
+ mapCam.left=-span*a/2;mapCam.right=span*a/2;mapCam.top=span/2;mapCam.bottom=-span/2;mapCam.near=.1;mapCam.far=145;
+ if(playing){
+   desired.set(pos.x,pos.y*.71,pos.z-(compact.matches?2:3.25));
+   if(!followReady||follow.distanceTo(desired)>12){follow.copy(desired);followReady=true;}
+   else if(dt)follow.lerp(desired,followWeight(dt,reduceMotion.matches));
+   mapCam.position.set(follow.x,follow.y+27,follow.z+24);mapCam.lookAt(follow);
+ }else{
+   mapCam.position.set(center.x+27,33,center.z+32);mapCam.lookAt(center);
+ }
+ mapCam.updateProjectionMatrix();mapCam.updateMatrixWorld(true);
+ if(playing&&first){
+   const d=eyeDirection(yaw,pitch),height=1.31;
+   eyeCam.aspect=a;eyeCam.updateProjectionMatrix();
+   eyeCam.position.set(pos.x,pos.y+height,pos.z);eyeCam.lookAt(pos.x+d.x,pos.y+height+d.y,pos.z+d.z);
+ }
+ hero.g.visible=!playing||!first;
  if(draft&&!$('#placementControls').hidden){
    const p=draft.item,r=kit[p.kind].radius;
    const screen=(x,z)=>new T.Vector3(x,0,z).project(mapCam);
@@ -255,7 +270,8 @@ function camera(){
 function setMode(next){
  if(plan){notify('Confirm or cancel the town plan first.');return;}
  if(draft){notify('Confirm or cancel the piece first.');return;}
- mode=next;if(next==='play'){setTray(null);stars.clear();}for(const p of state.pieces)if(p.kind==='star'&&p.built)rendered.get(p.id).g.visible=true;$('#editor').hidden=next!=='build';$('#playControls').hidden=next!=='play';$('#view').hidden=next!=='play'||lightView;
+ if(mode!==next){clearPlayInput();followReady=false;}
+ mode=next;syncCameraControls();if(next==='play'){setTray(null);stars.clear();}for(const p of state.pieces)if(p.kind==='star'&&p.built)rendered.get(p.id).g.visible=true;$('#editor').hidden=next!=='build';$('#playControls').hidden=next!=='play';$('#view').hidden=next!=='play'||lightView;
  for(const k of ['build','play'])$('#'+k).setAttribute('aria-pressed',String(next===k));
  if(next==='play'){
    const p=hero.g.position;
@@ -266,7 +282,7 @@ function setMode(next){
    }
  }
  trailHud();
- if(next==='play')notify('Walk with the arrows or WASD. Climb, ride the slide, find hidden stars, or race your Lantern Trail.');
+ if(next==='play')notify(playHint());
  else notify('Drag a piece to move it. Drag empty ground to pan.');
  camera();
 }
@@ -404,7 +420,20 @@ $('#deletePlacement').onclick=()=>{
  resetTrail();save();rebuild();notify('Piece removed. Undo brings it back.');
 };
 $('#build').onclick=()=>setMode('build');$('#play').onclick=()=>setMode('play');
-$('#view').onclick=()=>{first=!first;$('#view').textContent=first?'Overhead':'First person';camera();};
+function playHint(){
+ if(first)return compact.matches?'Left thumb to move. Swipe the right side to look.':'Click the right side to capture the mouse. WASD to move, E to use, Esc to release.';
+ return 'Drag on the left to walk, or use WASD. Use interacts with nearby objects.';
+}
+function syncCameraControls(){
+ $('#view').textContent=first?'Overhead':'First person';
+ $('#crosshair').hidden=mode!=='play'||!first;
+}
+$('#view').onclick=()=>{
+ if(lightView||mode!=='play')return;
+ clearPlayInput();
+ first=!first;if(first){yaw=facing;pitch=0;}
+ followReady=false;syncCameraControls();notify(playHint());camera();
+};
 $('#move').onclick=()=>{if(plan)return;clearDraft();move=!move;pieceId=null;$('#attach').hidden=true;$('#move').textContent=move?'Cancel move':'Move';if(move)setTray(null);notify(move?'Tap a finished piece to select it.':'Choose a piece or tap the ground to place it.');};
 $('#attach').onclick=()=>{if(draft?.item.attached)stageDraft({...draft.item,attached:null},draft.existing);};
 $('#snap').onclick=()=>{snapping=!snapping;$('#snap').setAttribute('aria-pressed',String(snapping));$('#snap').textContent=snapping?'Snap on':'Snap off';if(draft)stageDraft(snap(draft.item,state.pieces,snapping),draft.existing);};
@@ -436,6 +465,7 @@ function dragAt(x,y){
  placeAt({x:p.x+pointer.ox,z:p.z+pointer.oz},pointer.item,pointer.existing);
 }
 holder.addEventListener('pointerdown',e=>{
+ if(mode!=='build')return;
  if(e.button!==0&&e.pointerType!=='touch')return;
  holder.setPointerCapture(e.pointerId);
  if(e.pointerType==='touch'&&mode==='build'){
@@ -460,6 +490,7 @@ holder.addEventListener('pointerdown',e=>{
  if(obj){pointer.item=obj;pointer.ox=obj.x-p.x;pointer.oz=obj.z-p.z;pointer.before=draft;}
 });
 holder.addEventListener('pointermove',e=>{
+ if(mode!=='build')return;
  if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY]);
  if(pinch!==null&&touches.size>1){
    const [a,b]=[...touches.values()],span=Math.max(12,Math.hypot(a[0]-b[0],a[1]-b[1]));
@@ -467,13 +498,13 @@ holder.addEventListener('pointermove',e=>{
  }
  if(pointer?.id!==e.pointerId)return;
  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.x=e.clientX;pointer.y=e.clientY;
- if(mode==='play'&&first){yaw-=dx*.012;return;}
  if(mode!=='build'||Math.hypot(e.clientX-pointer.sx,e.clientY-pointer.sy)<6&&!pointer.dragged)return;
  pointer.dragged=true;
  if(pointer.item){dragAt(e.clientX,e.clientY);return;}
  const v=rotated(-dx*zoom/holder.clientHeight,-dy*zoom/holder.clientHeight,.68);center.x=bounded(center.x+v.x);center.z=bounded(center.z+v.z);camera();
 });
 holder.addEventListener('pointerup',e=>{
+ if(mode!=='build')return;
  touches.delete(e.pointerId);
  if(pinch!==null){if(!touches.size)pinch=null;return;}
  if(pointer?.id!==e.pointerId)return;
@@ -494,16 +525,48 @@ function dragAcrossMap(dt){
  const v=rotated(dx*dt*12,dz*dt*12,.68);
  center.x=bounded(center.x+v.x);center.z=bounded(center.z+v.z);camera();dragAt(pointer.x,pointer.y);
 }
-function changeZoom(delta){zoom=T.MathUtils.clamp(zoom+delta,12,65);camera();}
+function changeZoom(delta){
+ if(mode==='play'){if(!first)playZoom=T.MathUtils.clamp(playZoom+delta*.022,.58,1.65);}
+ else zoom=T.MathUtils.clamp(zoom+delta,12,65);
+ camera();
+}
 holder.addEventListener('wheel',e=>{e.preventDefault();changeZoom(e.deltaY*.035);},{passive:false});
-const keys=new Set(),keyboard={w:'up',a:'left',s:'down',d:'right',ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right'};
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&draft)$('#cancelPlacement').click();if(e.key==='e'&&!e.repeat&&mode==='play')use();if(e.key==='+'||e.key==='=')changeZoom(-3);if(e.key==='-')changeZoom(3);if(mode==='play'&&keyboard[e.key]){e.preventDefault();keys.add(keyboard[e.key]);}});
-window.addEventListener('keyup',e=>keys.delete(keyboard[e.key]));window.addEventListener('blur',()=>keys.clear());
-document.querySelectorAll('[data-key]').forEach(b=>{
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);};
- b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key);
- b.onclick=e=>{if(e.detail===0){keys.add(b.dataset.key);setTimeout(()=>keys.delete(b.dataset.key),210);}};
+const keys=new Set(),keyboard={KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right'};
+const stick=bindFloatingJoystick({world:holder,joystick:$('#joystick'),canStart:()=>mode==='play'&&!ride});
+function clearPlayInput(){
+ keys.clear();stick.release();look.release();
+ if(document.pointerLockElement===holder)document.exitPointerLock();
+}
+function rotateEye(dx,dy,touch){
+ ({yaw,pitch}=turnLook(yaw,pitch,dx,dy,touch));facing=yaw;
+}
+const look=bindLookGesture({
+ world:holder,canStart:()=>mode==='play'&&first,
+ isLocked:()=>document.pointerLockElement===holder,onLook:rotateEye,
+ onClick:()=>{
+   const fallback=()=>notify('Mouse capture unavailable here. Drag on the right side to look.');
+   try{if(!holder.requestPointerLock){fallback();return;}holder.requestPointerLock()?.catch(fallback);}catch{fallback();}
+ }
 });
+document.addEventListener('mousemove',e=>{
+ if(mode==='play'&&first&&document.pointerLockElement===holder)rotateEye(e.movementX,e.movementY,false);
+});
+document.addEventListener('pointerlockchange',()=>{
+ if(document.pointerLockElement===holder)look.release();
+ if(first&&mode==='play')notify(document.pointerLockElement===holder?'WASD to move · E to use · Esc to release mouse':playHint());
+});
+document.addEventListener('pointerlockerror',()=>{if(first&&mode==='play')notify('Mouse capture unavailable here. Drag on the right side to look.');});
+for(const event of ['blur','resize'])window.addEventListener(event,clearPlayInput);
+document.addEventListener('visibilitychange',clearPlayInput);
+window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape'&&draft)$('#cancelPlacement').click();
+ if(e.code==='KeyE'&&!e.repeat&&mode==='play')use();
+ if(e.key==='+'||e.key==='=')changeZoom(-3);
+ if(e.key==='-')changeZoom(3);
+ if(mode==='play'&&keyboard[e.code]){e.preventDefault();keys.add(e.code);}
+});
+window.addEventListener('keyup',e=>keys.delete(e.code));
 function nearby(){
  const p=hero.g.position;
  return state.pieces.filter(i=>i.built&&['ladder','slide','trail'].includes(i.kind))
@@ -515,8 +578,12 @@ function nearby(){
      path.low.y=walkHeight(path.low.x,path.low.z,0);
    }
    const start=path?(i.kind==='slide'?path.high:path.low):{x:i.x,z:i.z,y:walkHeight(i.x,i.z,0)};
-   return {i,path,d:Math.hypot(start.x-p.x,start.z-p.z,(start.y-p.y)*1.3)};
- }).sort((a,b)=>a.d-b.d)[0];
+   const x=start.x-p.x,z=start.z-p.z,d=Math.hypot(x,z,(start.y-p.y)*1.3);
+   // In first person prefer the object the player is looking toward, but
+   // preserve easy use right at the base/edge of a climb or slide.
+   const horizontal=Math.hypot(x,z),front=horizontal<.5?1:(x*Math.sin(yaw)-z*Math.cos(yaw))/horizontal;
+   return {i,path,d,score:d+(first?(1-front)*.8:0)};
+ }).sort((a,b)=>(a.d>1.75)-(b.d>1.75)||a.score-b.score)[0];
 }
 function use(){
  if(ride)return;
@@ -569,7 +636,9 @@ function play(dt){
    p.set(T.MathUtils.lerp(a.x,b.x,u),T.MathUtils.lerp(a.y,b.y,u),T.MathUtils.lerp(a.z,b.z,u));hero.tick(dt,'idle');
    if(t===1)ride=null;return;
  }
- const dx=+keys.has('right')-+keys.has('left'),dz=+keys.has('down')-+keys.has('up');
+ const has=(key,arrow)=>keys.has(key)||keys.has(arrow);
+ const {x:dx,z:dz}=movement(+has('KeyD','ArrowRight')-+has('KeyA','ArrowLeft')+stick.vector.x,
+   +has('KeyS','ArrowDown')-+has('KeyW','ArrowUp')+stick.vector.z);
  for(const star of state.pieces)if(star.kind==='star'&&star.built&&!stars.has(star.id)&&Math.hypot(star.x-p.x,star.z-p.z,landAt(star.x,star.z)-p.y)<1){
    stars.add(star.id);rendered.get(star.id).g.visible=false;
    const total=state.pieces.filter(o=>o.built&&o.kind==='star').length;
@@ -579,7 +648,8 @@ function play(dt){
    p.y=walkHeight(p.x,p.z,p.y);
    hero.tick(dt,'idle');return;
  }
- const v=rotated(dx/Math.hypot(dx,dz),dz/Math.hypot(dx,dz),first?-yaw:.68);
+ const v=first?firstPersonStep(dx,dz,yaw):{x:dx,z:dz};
+ if(!first)facing=Math.atan2(v.x,-v.z);
  const x=bounded(p.x+v.x*dt*4.15),z=bounded(p.z+v.z*dt*4.15);
  if(!blocked(x,p.z)&&walkHeight(x,p.z,p.y)-p.y<.88)p.x=x;
  if(!blocked(p.x,z)&&walkHeight(p.x,z,p.y)-p.y<.88)p.z=z;
@@ -687,7 +757,9 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.075,(now-last)/1000);last=now
    play(dt);hudClock+=dt;
    if(hudClock>.14){
      hudClock=0;const near=nearby();
-     $('#action').textContent=!ride&&near?.d<=1.75?{ladder:'Climb',slide:'Slide',trail:'Light flag'}[near.i.kind]:'Use';
+     const active=!ride&&near?.d<=1.75;
+     $('#action').textContent=active?{ladder:'Climb',slide:'Slide',trail:'Light flag'}[near.i.kind]:'Use';
+     $('#crosshair').classList.toggle('can-use',active);
    }
  }
- camera();renderer.render(scene,mode==='play'&&first?eyeCam:mapCam);});
+ camera(dt);renderer.render(scene,mode==='play'&&first?eyeCam:mapCam);});
