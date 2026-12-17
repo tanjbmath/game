@@ -59,6 +59,17 @@ for(let i=0;i<tufts.count;i++){
  tufts.setColorAt(i,color);
 }
 scene.add(tufts);
+
+// Cheap contact shadows keep small builds grounded without enabling a shadow map on phones.
+const shadeCanvas=document.createElement('canvas');shadeCanvas.width=shadeCanvas.height=64;
+const shadeCtx=shadeCanvas.getContext('2d');
+const shade=shadeCtx.createRadialGradient(32,32,3,32,32,31);
+shade.addColorStop(0,'rgba(32,50,28,.55)');shade.addColorStop(.46,'rgba(32,50,28,.29)');shade.addColorStop(1,'rgba(32,50,28,0)');
+shadeCtx.fillStyle=shade;shadeCtx.fillRect(0,0,64,64);
+const shadeMap=new T.CanvasTexture(shadeCanvas);
+const shadeGeo=new T.PlaneGeometry(1,1);shadeGeo.rotateX(-Math.PI/2);
+const shadeMat=new T.MeshBasicMaterial({map:shadeMap,transparent:true,depthWrite:false,opacity:.7});
+function contactShadow(w,d){const m=new T.Mesh(shadeGeo,shadeMat);m.scale.set(w,1,d);m.position.y=.009;m.renderOrder=1;return m;}
 const mods={}, loader=new GLTFLoader();
 await Promise.all(['hero','cottageBlue','scaffold','wheelbarrow','rock','mountain','bridge'].map(async name=>{
   mods[name]=await loader.loadAsync(import.meta.env.BASE_URL+'art/'+name+'.glb');
@@ -77,7 +88,7 @@ function person(){
  return {g,tick(dt,act){const next=act==='work'?work:act==='walk'?walk:idle;
    if(next!==last){last.fadeOut(.12);next.reset().fadeIn(.12).play();last=next;}mixer.update(dt);}};
 }
-const hero=person();hero.g.position.set(0,0,11);scene.add(hero.g);
+const hero=person();hero.g.add(contactShadow(1.05,.89));hero.g.position.set(0,0,11);scene.add(hero.g);
 function add(g,w,h,d,c,x,y,z){const m=box(w,h,d,c);m.position.set(x,y,z);g.add(m);return m;}
 function visual(kind){
  if(kind==='cottage')return model('cottageBlue',4.4);
@@ -134,7 +145,7 @@ function rebuild(){
  for(const {g} of rendered.values())remove(g);
  rendered.clear();const active=(plan??state).pieces;
  for(const p of active){
-   const g=visual(p.kind);g.position.set(p.x,0,p.z);g.rotation.y=p.angle;g.userData.id=p.id;
+   const g=visual(p.kind);if(!plan&&p.kind!=='river'&&p.kind!=='bridge'){const d=kit[p.kind].radius;g.add(contactShadow(d*2.9,d*2.35));}g.position.set(p.x,0,p.z);g.rotation.y=p.angle;g.userData.id=p.id;
    if(plan){
      g.traverse(o=>{if(o.isMesh){if(!o.userData.generated)o.material=o.material.clone();o.userData.previewMaterial=true;o.material.transparent=true;o.material.opacity=.49;}});
    }
@@ -258,7 +269,7 @@ function commitAt(p){
    else notify('Tap a finished piece to move or rotate it.');
    return;
  }
- if(!selected){notify('Choose a piece from Terrain or Constructs first.');return;}
+ if(!selected){notify('Open Terrain or Constructs to choose a piece.');return;}
  if(state.pieces.length>=limits.pieces){notify('This playtest allows 100 pieces per map.');return;}
  const item=snap({id:nextId(),kind:selected,x:bounded(p.x),z:bounded(p.z),angle,built:false,attached:null},state.pieces,snapping);
  stageDraft(item);
@@ -284,9 +295,25 @@ $('#import').onchange=async e=>{
   checkpoint();clearJobs();state=input;resetPlay();setPlan(null);save();notify('Imported map is ready.');}catch(err){notify(err.message);}
 };
 
-let pointer=null;
-holder.addEventListener('pointerdown',e=>{pointer={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};holder.setPointerCapture(e.pointerId);});
+let pointer=null,pinch=null;
+const touches=new Map();
+holder.addEventListener('pointerdown',e=>{
+ holder.setPointerCapture(e.pointerId);
+ if(e.pointerType==='touch'&&mode==='build'){
+   touches.set(e.pointerId,[e.clientX,e.clientY]);
+   if(touches.size>1){
+     const [a,b]=[...touches.values()];
+     pinch=Math.max(12,Math.hypot(a[0]-b[0],a[1]-b[1]));pointer=null;return;
+   }
+ }
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};
+});
 holder.addEventListener('pointermove',e=>{
+ if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch!==null&&touches.size>1){
+   const [a,b]=[...touches.values()],span=Math.max(12,Math.hypot(a[0]-b[0],a[1]-b[1]));
+   changeZoom(zoom*(pinch/span-1));pinch=span;return;
+ }
  if(pointer?.id!==e.pointerId)return;
  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.x=e.clientX;pointer.y=e.clientY;
  if(mode==='play'&&first){yaw-=dx*.012;return;}
@@ -294,13 +321,15 @@ holder.addEventListener('pointermove',e=>{
  const v=rotated(-dx*zoom/holder.clientHeight,-dy*zoom/holder.clientHeight,.68);center.x=bounded(center.x+v.x);center.z=bounded(center.z+v.z);camera();
 });
 holder.addEventListener('pointerup',e=>{
+ touches.delete(e.pointerId);
+ if(pinch!==null){if(!touches.size)pinch=null;return;}
  if(pointer?.id!==e.pointerId)return;const d=Math.hypot(e.clientX-pointer.sx,e.clientY-pointer.sy);pointer=null;
  if(mode!=='build'||d>=6)return;
  const b=holder.getBoundingClientRect(),point=new T.Vector3();
  ray.setFromCamera(new T.Vector2((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2),mapCam);
  if(ray.ray.intersectPlane(plane,point))commitAt(point);
 });
-holder.addEventListener('pointercancel',()=>{pointer=null;});
+holder.addEventListener('pointercancel',e=>{pointer=null;touches.delete(e.pointerId);if(!touches.size)pinch=null;});
 function changeZoom(delta){zoom=T.MathUtils.clamp(zoom+delta,12,65);camera();}
 holder.addEventListener('wheel',e=>{e.preventDefault();changeZoom(e.deltaY*.035);},{passive:false});
 const keys=new Set(),keyboard={w:'up',a:'left',s:'down',d:'right',ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right'};

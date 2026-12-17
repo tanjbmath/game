@@ -2,7 +2,7 @@
 
 A small browser prototype for a **living, buildable town and playground**. Start from an empty meadow, or preview a generated town and let the crews construct it. This is a new project in `tanjbmath/game`; the current GameOn and Lumvee2 repositories are not changed.
 
-- **Build:** Open Terrain (bottom left) or Constructs (bottom right), select a piece and tap the ground. The trays start collapsed. Surprise Me, export and import are in Terrain. Drag the ground to pan, use the wheel or +/- to zoom, and the rotation ring to turn a preview. ✓ builds or moves the piece; × cancels. Use Move to select a finished construct. Attached pieces move with their platform. Turn Snap off for free placement.
+- **Build:** Open Terrain (bottom left) or Constructs (bottom right), select a piece and tap the ground. The trays start collapsed. Surprise Me, export and import are in Terrain. Drag the ground to pan, pinch, scroll or use +/- to zoom, and the rotation ring to turn a preview. ✓ builds or moves the piece; × cancels. Use Move to select a finished construct. Attached pieces move with their platform. Turn Snap off for free placement.
 - **Play:** Walk with WASD, arrows or the on-screen controls. Press E or Use near the bottom of a ladder, top of a slide, or a trail flag. Switch between overhead and first-person views. Drag to look around in first person.
 - **Keep:** The running prototype saves its one map on this device; JSON export/import provides a separate backup. Full offline reload, online map publishing and peer hosting are not implemented yet.
 
