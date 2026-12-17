@@ -2,6 +2,7 @@
 <body><main id="world" aria-label="3D town workshop"></main>
 <header><div><span>GAMEON</span><h1>Town Workshop</h1></div><div class="modes"><button id="build" aria-pressed="true">Build</button><button id="play" aria-pressed="false">Play</button><button id="view" hidden>First person</button></div></header>
 <div id="notice" role="status">Opening your meadow…</div>
+<div id="trailStatus" hidden></div>
 <section id="editor" aria-label="Map editor">
   <section id="tray" aria-label="Build options" hidden>
     <div class="tray-heading"><h2 id="trayTitle">Terrain</h2><button id="closeTray" aria-label="Close build options">×</button></div>
@@ -13,6 +14,7 @@
   <div id="placementControls" hidden aria-label="Confirm placement">
     <button id="cancelPlacement" aria-label="Cancel placement">×</button>
     <div id="rotationDial" role="slider" tabindex="0" aria-label="Rotation" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0"><i></i><span id="rotationDegrees">0°</span></div>
+    <button id="deletePlacement" title="Remove piece (Undo available)" aria-label="Remove piece" hidden>−</button>
     <button id="confirmPlacement" aria-label="Confirm placement">✓</button>
   </div>
   <button class="selector" id="terrainSelector" aria-expanded="false" aria-controls="tray">Terrain <span aria-hidden="true">⌃</span></button>

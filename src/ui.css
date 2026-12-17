@@ -30,3 +30,9 @@ button[aria-pressed=true]{background:#aed396}button:focus-visible,label:focus-vi
 #placementControls button{border:1px solid #f2e2a9;width:44px;height:44px;min-height:44px;padding:0;font-size:24px;border-radius:50%;background:#324b3ae6;color:#ffead0}
 #placementControls #confirmPlacement{background:#b9d994;color:#264436}
 #rotationDial:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+#trailStatus{position:fixed;top:124px;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px solid #f7d68c8a;background:#203a31ec;border-radius:20px;padding:6px 11px;font-size:13px;pointer-events:none}
+#placementControls #deletePlacement{background:#695144;color:#ffe9ce}
+@media(max-width:460px){#placementControls{gap:4px}#placementControls button{width:42px;min-height:42px;height:42px}}
+
+.kit button{touch-action:none;user-select:none}

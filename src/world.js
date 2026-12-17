@@ -4,7 +4,7 @@ export const kit={
  river:{label:'Waterway',radius:3.1,seconds:7},rock:{label:'Rock',radius:.6,seconds:2},
  platform:{label:'Platform',radius:1.2,seconds:4},ladder:{label:'Ladder',radius:.7,seconds:4},
  slide:{label:'Slide',radius:.85,seconds:5},bridge:{label:'Bridge',radius:1,seconds:5},
- trail:{label:'Trail flag',radius:.25,seconds:2}
+ trail:{label:'Trail flag',radius:.25,seconds:2}, star:{label:'Hide a star',radius:.35,seconds:2}
 };
 export const storageKey='gameon:town-workshop:1';
 export const tau=2*Math.PI;
@@ -73,4 +73,55 @@ export function surprise(seed) {
 export function traversal(piece) {
   const transform=(z,y)=>{const v=rotated(0,z,piece.angle);return {x:piece.x+v.x,y,z:piece.z+v.z};};
   return {low:transform(piece.kind==='slide'?1.22:.3,0),high:transform(piece.kind==='slide'?-1.44:-.47,2.12)};
+}
+
+// Placement and walking use the same river outline and ground model.
+export const waterLevel=-.23, riverBed=-.56, bridgeDeck=.53;
+export function riverWidth(z,end=6.9) {
+ return Math.abs(z)<=end ? Math.sqrt(Math.max(.06,1-(z/end)**6)) : 0;
+}
+export function riverDepth(x,z,river) {
+ const v=rotated(x-river.x,z-river.z,-river.angle);
+ const w=riverWidth(v.z,7.2);
+ if(!w)return 0;
+ const ratio=Math.abs(v.x-Math.sin(v.z*.66)*.28)/w;
+ const side=Math.max(0,Math.min(1,(3.05-ratio)/.63));
+ const cap=Math.max(0,Math.min(1,(7.2-Math.abs(v.z))/.48));
+ return side*cap;
+}
+export function isWater(x,z,river) {
+ const v=rotated(x-river.x,z-river.z,-river.angle);
+ return Math.abs(v.x-Math.sin(v.z*.66)*.28)<2.68*riverWidth(v.z);
+}
+export function groundAt(x,z,rivers) {
+ let depth=0;
+ for(const r of rivers)depth=Math.max(depth,riverDepth(x,z,r));
+ return depth*riverBed;
+}
+export function fit(piece,rivers,land=(x,z)=>groundAt(x,z,rivers)) {
+ const at=(x,z)=>{
+   const offset=rotated(x,z,piece.angle);
+   return land(piece.x+offset.x,piece.z+offset.z);
+ };
+ if(piece.kind==='river'||piece.kind==='mountain')return {y:0,feet:[]};
+ if(piece.kind==='bridge'){
+   const points=[[-2.6,-.77],[2.6,-.77],[-2.6,.77],[2.6,.77]];
+   const endpoints=[at(-3.29,0),at(3.29,0)];
+   const wet=[-2.9,-1.45,0,1.45,2.9].some(x=>{
+     const off=rotated(x,0,piece.angle);
+     return rivers.some(r=>isWater(piece.x+off.x,piece.z+off.z,r));
+   });
+   return {y:Math.max(waterLevel+.13-bridgeDeck,...endpoints.map(y=>y-(wet?.26:0))),
+     feet:points.map(([x,z])=>({x,z,y:at(x,z)}))};
+ }
+ const y=at(0,0);
+ const feet=piece.kind==='platform'?[[-1.06,-1.06],[-1.06,1.06],[1.06,-1.06],[1.06,1.06]].map(([x,z])=>({x,z,y:at(x,z)})):[];
+ return {y,feet};
+}
+
+export function removePiece(pieces,id) {
+ return pieces.filter(p=>p.id!==id).map(p=>p.attached===id?{...p,attached:null}:p);
+}
+export function trailKey(pieces) {
+ return pieces.filter(p=>p.built&&p.kind==='trail').map(p=>[p.x.toFixed(2),p.z.toFixed(2)].join(',')).sort().join(';');
 }

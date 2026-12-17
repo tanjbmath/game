@@ -27,3 +27,37 @@ test('rejects broken attachment, unapproved asset, non-finite coordinate and ove
  assert.throws(()=>decode(' '.repeat(40001)));
  assert.throws(()=>decode(JSON.stringify({format:1,pieces:[deck,deck]})));
 });
+
+import {bridgeDeck,fit,groundAt,isWater,removePiece,trailKey,waterLevel} from '../src/world.js';
+const river={id:10,kind:'river',x:0,z:0,angle:0,built:true};
+const bridge={id:11,kind:'bridge',x:0,z:0,angle:0,built:true};
+test('bridge seats lower over a river while leaving its deck high enough to cross',()=>{
+ const dry=fit(bridge,[]),wet=fit(bridge,[river]);
+ assert.ok(wet.y<dry.y);
+ assert.ok(wet.y+bridgeDeck>waterLevel);
+ assert.ok(wet.feet.every(post=>post.y<-.2));
+ assert.ok(Math.abs(groundAt(-3.3,0,[river]))<1e-9);
+ assert.ok(isWater(0,0,river));
+ assert.equal(isWater(3.3,0,river),false);
+});
+test('bridge and terrain fitting also work when dragged and rotated together',()=>{
+ const moved={...river,x:8,z:-7,angle:Math.PI/2};
+ const across={...bridge,x:8,z:-7,angle:Math.PI/2};
+ assert.ok(fit(across,[moved]).y<fit(across,[]).y);
+ assert.ok(fit(across,[river]).y===fit(across,[]).y);
+ const onHill=fit(across,[moved],(_,z)=>z<-7?2.3:.9);
+ assert.ok(onHill.y+bridgeDeck>2.3);
+ assert.equal(onHill.feet.length,4);
+});
+test('removing a platform detaches its pieces without deleting them or corrupting saves',()=>{
+ const joint=snap(ladder,[deck]);const detached=removePiece([deck,joint],1);
+ assert.deepEqual(detached,[{...joint,attached:null}]);
+ assert.deepEqual(decode(JSON.stringify({format:1,pieces:detached})).pieces,detached);
+ assert.equal(joint.attached,1);
+});
+test('Lantern Trail records belong to the route, not the piece IDs or array order',()=>{
+ const flags=[{...deck,kind:'trail'},{...ladder,kind:'trail'}];
+ assert.equal(trailKey(flags),trailKey([{...flags[1],id:99},flags[0]]));
+ assert.notEqual(trailKey(flags),trailKey([{...flags[0],x:3},flags[1]]));
+ assert.equal(trailKey([{...flags[0],built:false}]),'');
+});

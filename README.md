@@ -15,3 +15,7 @@ npm run preview
 ```
 
 See [the design and rollout plan](SANDBOX_PLAN.md), [art credits](public/art/ATTRIBUTION.md) and [the preserved Rope & Rambutan plan](fridge/README.md). The frozen original was `b21c681b0734fe91cdc6490e9fb656d360bc59d5` and remains in Git history. Neither project is deleted or overwritten. Preview layouts are bounded; the editor in this first slice uses movable waterway pieces and hills, not yet a full terrain brush.
+
+Drag kit pieces out of a drawer or tap to place. Drag existing terrain or constructs to move them, and use the ring and checkmark to finish. Drag empty ground to pan. In Play, try crossing a bridge, climbing to a slide, lighting trail flags, or collecting stars you've hidden. Trail best times stay on this device. Browsers without WebGL use a lightweight overhead view.
+
+See [the playability audit](PLAYABILITY_AUDIT.md) for what works and what remains.
